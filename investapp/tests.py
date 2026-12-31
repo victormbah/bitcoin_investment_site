@@ -263,6 +263,11 @@ class EnsureAdminTests(TestCase):
         for page in ("", "auth/user/", "investapp/account/", "investapp/trade/"):
             self.assertEqual(self.client.get(f"/admin/{page}").status_code, 200)
 
+    def test_migrate_creates_the_admin(self):
+        with patch.dict("os.environ", ADMIN_USERNAME="boss", ADMIN_PASSWORD="correct-horse-9"):
+            call_command("migrate", verbosity=0)
+        self.assertTrue(User.objects.get(username="boss").is_superuser)
+
     def test_never_changes_existing_users_or_accepts_weak_passwords(self):
         User.objects.create_user("sam", password="correct-horse-9")
         self.assertIn("already has", self.run_with(ADMIN_USERNAME="Sam", ADMIN_PASSWORD="another-horse-8"))

@@ -38,7 +38,7 @@ Create a free PostgreSQL database, then a free Python web service in the same re
 | Setting | Value |
 |---|---|
 | Build command | `pip install -r requirements.txt && python manage.py collectstatic --noinput` |
-| Start command | `python manage.py migrate --noinput && python manage.py ensure_admin && gunicorn bitcoin_site.wsgi --workers 1 --threads 8 --bind 0.0.0.0:$PORT` |
+| Start command | `python manage.py migrate --noinput && gunicorn bitcoin_site.wsgi --workers 1 --threads 8 --bind 0.0.0.0:$PORT` |
 | Health check path | `/healthz` |
 | `DATABASE_URL` | The database's internal URL |
 | `SECRET_KEY`, `COINGECKO_API_KEY` | As in the Railway table below |
