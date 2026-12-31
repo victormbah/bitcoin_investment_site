@@ -8,7 +8,9 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 ON_RAILWAY = "RAILWAY_ENVIRONMENT_NAME" in os.environ or "RAILWAY_ENVIRONMENT" in os.environ
-DEBUG = os.environ.get("DEBUG", "0" if ON_RAILWAY else "1").lower() in {"1", "true", "yes"}
+ON_RENDER = "RENDER" in os.environ
+HOSTED = ON_RAILWAY or ON_RENDER
+DEBUG = os.environ.get("DEBUG", "0" if HOSTED else "1").lower() in {"1", "true", "yes"}
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "")
 if not SECRET_KEY:
@@ -22,8 +24,9 @@ def env_list(name):
 
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
-if os.environ.get("RAILWAY_PUBLIC_DOMAIN"):
-    ALLOWED_HOSTS.append(os.environ["RAILWAY_PUBLIC_DOMAIN"])
+for name in ("RAILWAY_PUBLIC_DOMAIN", "RENDER_EXTERNAL_HOSTNAME"):
+    if os.environ.get(name):
+        ALLOWED_HOSTS.append(os.environ[name])
 CSRF_TRUSTED_ORIGINS = [f"https://{host}" for host in ALLOWED_HOSTS]
 if ON_RAILWAY:
     ALLOWED_HOSTS.append("healthcheck.railway.app")
@@ -68,8 +71,8 @@ TEMPLATES = [
     },
 ]
 
-# Railway's disk is wiped on every deploy, so SQLite there would lose all accounts.
-if ON_RAILWAY and not os.environ.get("DATABASE_URL"):
+# These hosts wipe the disk on every deploy, so SQLite would lose all accounts.
+if HOSTED and not os.environ.get("DATABASE_URL"):
     raise ImproperlyConfigured("Add a Postgres database and set DATABASE_URL.")
 DATABASES = {
     "default": dj_database_url.config(

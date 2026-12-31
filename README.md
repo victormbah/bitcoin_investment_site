@@ -27,6 +27,20 @@ python manage.py runserver
 
 Run the tests with `python manage.py test`. For the admin site, run `python manage.py createsuperuser` and open `/admin/`.
 
+## Deploy to Render (free)
+
+Create a free PostgreSQL database, then a free Python web service in the same region from this repository:
+
+| Setting | Value |
+|---|---|
+| Build command | `pip install -r requirements.txt && python manage.py collectstatic --noinput` |
+| Start command | `python manage.py migrate --noinput && gunicorn bitcoin_site.wsgi --workers 1 --threads 8 --bind 0.0.0.0:$PORT` |
+| Health check path | `/healthz` |
+| `DATABASE_URL` | The database's internal URL |
+| `SECRET_KEY`, `COINGECKO_API_KEY` | As in the Railway table below |
+
+Free services sleep after 15 minutes without visitors and take about a minute to wake. **Free databases expire after 30 days**, and Render deletes them 14 days later unless they are upgraded.
+
 ## Deploy to Railway
 
 1. Create a project from this GitHub repository and add a **PostgreSQL** database.
