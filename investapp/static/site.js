@@ -7,6 +7,12 @@
     return response.json();
   };
 
+  const historyUrl = document.querySelector("[data-history-url]")?.dataset.historyUrl;
+  const histories = {};
+  const getHistory = (days) => histories[days] ??= getJSON(`${historyUrl}?days=${days}`)
+    .then((data) => data.points)
+    .catch((error) => { delete histories[days]; throw error; });
+
   // --- Welcome popup, once per visit ----------------------------------------
   const welcome = document.querySelector("[data-welcome]");
   let seen = false;
@@ -73,6 +79,59 @@
         }
       } catch { /* keep the last price; the server refuses trades on stale data */ }
     }, 60000);
+  }
+
+  // --- Live leaderboard ---------------------------------------------------
+  const board = document.querySelector("[data-board]");
+  if (board) {
+    setInterval(async () => {
+      if (document.hidden || board.contains(document.activeElement)) return;
+      try {
+        const response = await fetch(board.dataset.board, { redirect: "error" });
+        if (!response.ok) return;
+        const known = new Set([...board.querySelectorAll("[data-trade-id]")].map((el) => el.dataset.tradeId));
+        board.innerHTML = await response.text(); // our own server-rendered, escaped template
+        board.querySelectorAll("[data-trade-id]").forEach((el) => {
+          if (!known.has(el.dataset.tradeId)) el.classList.add("new");
+        });
+      } catch { /* try again next time */ }
+    }, 10000);
+  }
+
+  // --- Homepage: market moves and "what if" --------------------------------
+  document.querySelectorAll("[data-move]").forEach(async (el) => {
+    try {
+      const points = await getHistory(Number(el.dataset.move));
+      const change = (points.at(-1)[1] / points[0][1] - 1) * 100;
+      el.textContent = percent(change);
+      el.className = `delta ${change < 0 ? "down" : "up"}`;
+    } catch { el.textContent = "Unavailable"; }
+  });
+
+  const whatif = document.querySelector("[data-whatif]");
+  if (whatif) {
+    const form = whatif.querySelector("form"), amount = whatif.querySelector("#whatif-amount");
+    const answer = whatif.querySelector("[data-answer]"), detail = whatif.querySelector("[data-answer-detail]");
+    let latest = 0;
+    const update = async () => {
+      const mine = ++latest, usd = Number(amount.value);
+      if (!(usd > 0 && usd <= 1000000)) {
+        answer.textContent = "…"; detail.textContent = "Enter an amount from $1 to $1,000,000."; return;
+      }
+      try {
+        const points = await getHistory(Number(form.elements.ago.value));
+        if (mine !== latest) return;
+        const [then, price] = points[0], now = (usd * points.at(-1)[1]) / price, gain = now - usd;
+        const date = new Date(then).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+        answer.textContent = money(now);
+        detail.textContent = `A ${gain < 0 ? "loss" : "gain"} of ${money(Math.abs(gain))} (${percent((gain / usd) * 100)}) since ${date}, when Bitcoin was ${money(price)}.`;
+      } catch {
+        if (mine === latest) { answer.textContent = "Unavailable"; detail.textContent = "Past prices didn't load. Try again in a minute."; }
+      }
+    };
+    form.addEventListener("input", update);
+    form.addEventListener("submit", (event) => event.preventDefault());
+    update();
   }
 
   // --- Chart --------------------------------------------------------------
@@ -191,9 +250,9 @@
     chart.querySelectorAll("[data-days]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.days) === next)));
     plot.classList.add("loading");
     try {
-      const data = await getJSON(`${chart.dataset.historyUrl}?days=${next}`);
+      const loaded = await getHistory(next);
       if (mine !== request) return;
-      points = data.points; days = next;
+      points = loaded; days = next;
       const first = points[0][1], last = points.at(-1)[1];
       const span = { 1: "24 hours", 365: "year" }[days] || `${days} days`;
       change.textContent = `${percent(((last - first) / first) * 100)} over the last ${span}`;

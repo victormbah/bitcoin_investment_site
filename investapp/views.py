@@ -9,11 +9,13 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
+from .bots import take_turn
 from .forms import SignupForm, TradeForm
 from .models import STARTING_CASH, Account, Trade, TradeError
 from .prices import RANGES, get_history, get_quote
 
 LEADERBOARD_SIZE = 25
+FEED_SIZE = 12
 
 
 def index(request):
@@ -93,9 +95,9 @@ def reset(request):
     return redirect("dashboard")
 
 
-@login_required
-def leaderboard(request):
+def _board_context(request):
     quote = get_quote()
+    take_turn(quote)
     rows = []
     if quote:
         total = ExpressionWrapper(
@@ -114,10 +116,24 @@ def leaderboard(request):
             rows.append({
                 "name": account.user.username,
                 "is_me": account.user_id == request.user.id,
+                "is_bot": account.is_bot,
                 "total": value,
                 "pct": (value - STARTING_CASH) / STARTING_CASH * Decimal(100),
             })
-    return render(request, "investapp/leaderboard.html", {"rows": rows, "quote": quote, "starting": STARTING_CASH})
+    feed = Trade.objects.filter(user__is_active=True).select_related("user__account")[:FEED_SIZE]
+    return {"rows": rows, "feed": feed, "quote": quote, "starting": STARTING_CASH}
+
+
+@login_required
+def leaderboard(request):
+    return render(request, "investapp/leaderboard.html", _board_context(request))
+
+
+@login_required
+@require_GET
+def leaderboard_live(request):
+    """Just the board and feed, for the page to refresh itself."""
+    return render(request, "investapp/_board.html", _board_context(request))
 
 
 def buy_bitcoin(request):

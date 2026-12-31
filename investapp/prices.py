@@ -3,6 +3,7 @@ import logging
 import os
 import threading
 import time
+from collections import defaultdict
 from decimal import Decimal
 
 import requests
@@ -19,19 +20,21 @@ TRADABLE_SECONDS = 5 * 60  # trading pauses once the price is older than this
 HISTORY_SECONDS = 15 * 60
 RETRY_SECONDS = 30
 KEEP_SECONDS = 24 * 60 * 60
+SKIP_SECONDS = 60  # leave a source alone for this long after it fails
+TIMEOUT = (3, 6)  # seconds to connect, seconds to answer
 
 FETCH_ERRORS = (
     requests.RequestException, ValueError, KeyError, IndexError, TypeError,
     AttributeError, ArithmeticError, StopIteration,
 )
 
-_refresh_lock = threading.Lock()
+_refresh_locks = defaultdict(threading.Lock)
 
 
 def _fetch(path, params):
     key = os.environ.get("COINGECKO_API_KEY")
     headers = {"x-cg-demo-api-key": key} if key else {}
-    response = requests.get(f"{API}{path}", params=params, headers=headers, timeout=6)
+    response = requests.get(f"{API}{path}", params=params, headers=headers, timeout=TIMEOUT)
     response.raise_for_status()
     return response.json()
 
@@ -49,7 +52,10 @@ def _cached(key, fresh_for, load):
     value, age = read()
     if age is not None and age < fresh_for:
         return value, age
-    with _refresh_lock:  # one refresh at a time, so a busy moment is one request
+    lock = _refresh_locks[key]
+    if value is not None and lock.locked():
+        return value, age  # someone is already refreshing; don't make this visitor wait
+    with lock:  # one refresh per key, so a busy moment is one request
         value, age = read()
         if (age is not None and age < fresh_for) or cache.get(f"{key}:failed"):
             return value, age
@@ -64,13 +70,19 @@ def _cached(key, fresh_for, load):
 
 
 def _first_working(*sources):
-    """Try each source in turn; raise the last error if they all fail."""
-    for source in sources[:-1]:
+    """Try each source in turn, skipping any that failed in the last minute."""
+    error = ValueError("every price source failed recently")
+    for source in sources:
+        skip = f"source-failed:{source.__name__}"
+        if cache.get(skip):
+            continue
         try:
             return source()
         except FETCH_ERRORS as exc:
             logger.warning("%s failed, trying the next source: %s", source.__name__, exc)
-    return sources[-1]()
+            cache.set(skip, True, SKIP_SECONDS)
+            error = exc
+    raise error
 
 
 def _kraken_closes(days):
@@ -82,7 +94,7 @@ def _kraken_closes(days):
             "interval": KRAKEN_MINUTES[days],
             "since": int(time.time() - days * 86400),
         },
-        timeout=6,
+        timeout=TIMEOUT,
     )
     response.raise_for_status()
     data = response.json()

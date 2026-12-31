@@ -38,8 +38,13 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="wrap">
-    <p>Demo trading with virtual funds. Not financial advice.</p>
-    <p>Price data by <a href="https://www.coingecko.com" rel="noopener">CoinGecko</a> and <a href="https://www.kraken.com" rel="noopener">Kraken</a></p>
+    <div class="foot-cols">
+      <div class="foot-brand"><a class="brand" href="{% url 'home' %}"><img src="{% static 'logo.png' %}" alt="" width="32" height="32">Bitcoin Vault</a><p>Bitcoin trading at live prices, with a demo balance.</p></div>
+      <nav aria-label="Trade"><h2>Trade</h2><a href="{% url 'dashboard' %}">Portfolio</a><a href="{% url 'leaderboard' %}">Leaderboard</a><a href="{% url 'buy_bitcoin' %}">Buy real Bitcoin</a></nav>
+      <nav aria-label="Learn"><h2>Learn</h2><a href="{% url 'home' %}#market">Market</a><a href="{% url 'home' %}#learn">Bitcoin basics</a><a href="{% url 'home' %}#faq">Questions</a></nav>
+    </div>
+    <div class="foot-end"><p>Demo trading with virtual funds. Not financial advice.</p>
+    <p>Price data by <a href="https://www.coingecko.com" rel="noopener">CoinGecko</a> and <a href="https://www.kraken.com" rel="noopener">Kraken</a></p></div>
   </footer>
 </body>
 </html>

@@ -21,6 +21,7 @@ class Account(models.Model):
     btc = models.DecimalField(max_digits=18, decimal_places=8, default=Decimal("0"))
     # What the BTC currently held cost, used for the average buy price.
     cost_basis = models.DecimalField(max_digits=16, decimal_places=2, default=Decimal("0"))
+    is_bot = models.BooleanField(default=False)  # always shown to players as a bot
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

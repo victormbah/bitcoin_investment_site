@@ -8,7 +8,7 @@ from django.core.cache import cache
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
-from . import prices
+from . import bots, prices
 from .models import STARTING_CASH, Account, Trade
 
 PRICE = Decimal("50000.00")
@@ -20,6 +20,13 @@ class SiteTestCase(TestCase):
         self.user = User.objects.create_user("sam", password="correct-horse-9")
         self.client.force_login(self.user)
         self.set_quote(QUOTE)
+
+        self.stop_bots()
+
+    def stop_bots(self):
+        patcher = patch("investapp.views.take_turn")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def set_quote(self, quote):
         patcher = patch("investapp.views.get_quote", return_value=quote)
@@ -116,6 +123,11 @@ class TradingTests(SiteTestCase):
 
 
 class PageTests(SiteTestCase):
+    def test_home_explains_there_are_no_deposits_or_withdrawals(self):
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "nothing to pay in or cash out")
+        self.assertContains(response, "data-whatif")
+
     def test_every_page_has_the_demo_notice_and_tag(self):
         for name in ("dashboard", "leaderboard", "home"):
             response = self.client.get(reverse(name))
@@ -183,6 +195,61 @@ class PageTests(SiteTestCase):
         self.assertEqual(self.client.get(reverse("api_history"), {"days": "9999"}).status_code, 400)
 
 
+class LiveBoardTests(SiteTestCase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_bots_are_always_labelled_and_people_never_are(self):
+        with patch("investapp.bots.random.choice", return_value="Steady Bot"):
+            bots.take_turn(QUOTE)
+        self.trade(side="buy", amount="100")
+        for name in ("leaderboard", "leaderboard_live"):
+            html = self.client.get(reverse(name)).content.decode()
+            board = html[html.index('class="ranks"'):html.index("</ul>")]
+            self.assertEqual(board.count('class="tag">Bot<'), 2)  # one in the ranking, one in the feed
+            self.assertInHTML('<strong>Steady Bot</strong>', html)
+
+    def test_every_strategy_trades_within_its_means(self):
+        for name in bots.BOTS:
+            for change in (2, -2):
+                with self.subTest(name=name, change=change):
+                    cache.clear()
+                    side = random_choice_for(name)
+                    with patch("investapp.bots.random.choice", side_effect=side):
+                        bots.take_turn({**QUOTE, "change": change})
+                    account = Account.objects.get(user__username=name)
+                    self.assertTrue(account.is_bot)
+                    self.assertFalse(account.user.has_usable_password())
+                    self.assertGreaterEqual(min(account.cash, account.btc), 0)
+        self.assertEqual(Trade.objects.count(), 2 * len(bots.BOTS))
+
+    def test_bots_wait_between_turns_and_need_a_fresh_price(self):
+        bots.take_turn(None)
+        bots.take_turn({**QUOTE, "fresh": False})
+        self.assertFalse(Trade.objects.exists())
+        bots.take_turn(QUOTE)
+        bots.take_turn(QUOTE)
+        self.assertEqual(Trade.objects.count(), 1)
+
+    def test_players_cannot_take_a_bot_name(self):
+        self.client.logout()
+        self.client.post(reverse("signup"), {
+            "username": "Trend Bot", "password1": "correct-horse-9", "password2": "correct-horse-9",
+        })
+        self.assertFalse(User.objects.filter(username="Trend Bot").exists())
+
+    def test_live_board_needs_login(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("leaderboard_live")).status_code, 302)
+
+
+def random_choice_for(name):
+    """Pick this bot; let Coin Flip Bot choose to sell."""
+    return lambda options: name if name in options else Trade.SELL
+
+
 class PriceTests(SimpleTestCase):
     def setUp(self):
         cache.clear()
@@ -200,7 +267,7 @@ class PriceTests(SimpleTestCase):
         now = time.time()
         # A short outage keeps trading open; a longer one marks the price as stale.
         for seconds, fresh in ((120, True), (400, False)):
-            cache.delete("btc-quote:failed")
+            cache.delete_many(["btc-quote:failed", "source-failed:coingecko", "source-failed:kraken"])
             with (
                 patch("investapp.prices.time.time", return_value=now + seconds),
                 patch("investapp.prices.requests.get", side_effect=requests.Timeout) as get,
@@ -247,3 +314,25 @@ class PriceTests(SimpleTestCase):
         reply = self.reply({"error": ["EGeneral:Too many requests"], "result": {}})
         with patch("investapp.prices.requests.get", return_value=reply):
             self.assertIsNone(prices.get_quote())
+
+    def test_a_failed_source_is_skipped_for_other_requests(self):
+        candles = [[1000 + i, "0", "0", "0", "50000", "0", "0", 1] for i in range(5)]
+        calls = []
+
+        def get(url, **kwargs):
+            calls.append(url)
+            if "coingecko" in url:
+                raise requests.HTTPError("429 Too Many Requests")
+            return self.reply({"error": [], "result": {"XXBTZUSD": candles, "last": 1}})
+
+        with patch("investapp.prices.requests.get", side_effect=get):
+            prices.get_quote()
+            prices.get_history(7)
+            prices.get_history(30)
+        self.assertEqual(sum("coingecko" in url for url in calls), 1)
+
+    def test_visitors_get_the_old_price_while_a_refresh_is_running(self):
+        cache.set("btc-quote", ({"price": PRICE, "change": 1.0}, time.time() - 90), 999)
+        with prices._refresh_locks["btc-quote"], patch("investapp.prices.requests.get") as get:
+            self.assertEqual(prices.get_quote()["price"], PRICE)
+            get.assert_not_called()

@@ -8,27 +8,127 @@
     <p class="lede">Open an account with a ${{ starting|floatformat:"0g" }} demo balance, then buy, sell and track every move in your portfolio.</p>
     <div class="actions">
       {% if user.is_authenticated %}<a class="btn" href="{% url 'dashboard' %}">Open your portfolio</a>
-      {% else %}<a class="btn" href="{% url 'signup' %}">Open an account</a>
-      <a class="btn quiet" href="{% url 'login' %}">Log in</a>{% endif %}
+      {% else %}<a class="btn" href="{% url 'signup' %}">Open an account</a>{% endif %}
+      <a class="btn quiet" href="{% url 'buy_bitcoin' %}">Buy real Bitcoin</a>
     </div>
   </div>
-  <div class="hero-price">
-    <img src="{% static 'logo.png' %}" alt="" width="72" height="72">
-    {% if quote %}
-    <p class="label">1 BTC right now</p>
-    <p class="big" data-live-price>{{ quote.price|usd }}</p>
-    <p class="delta {{ quote.change|direction }}" data-live-change>{{ quote.change|signed_pct }} in 24 hours</p>
-    {% else %}<p class="label">The live price is unavailable right now.</p>{% endif %}
+  <div class="hero-art">
+    <img class="coin" src="{% static 'coin.png' %}" alt="" width="560" height="560">
+    <div class="price-card">
+      {% if quote %}
+      <p class="label">1 BTC right now</p>
+      <p class="big" data-live-price>{{ quote.price|usd }}</p>
+      <p class="delta {{ quote.change|direction }}" data-live-change>{{ quote.change|signed_pct }} in 24 hours</p>
+      {% else %}<p class="label">The live price is unavailable right now.</p>{% endif %}
+    </div>
   </div>
 </section>
-{% include "investapp/_chart.html" %}
-<section class="card real">
-  <div><h2>Ready for the real thing?</h2><p>Buy actual Bitcoin from {{ provider }} and keep it in your own wallet.</p></div>
-  <a class="btn quiet" href="{% url 'buy_bitcoin' %}">Buy real Bitcoin</a>
+
+<section class="block" id="market">
+  <div class="block-head"><h2>The market today</h2><p>Follow Bitcoin over a day, a year, or anything in between.</p></div>
+  <dl class="moves" data-moves>
+    <div><dt>7 days</dt><dd data-move="7">…</dd></div>
+    <div><dt>30 days</dt><dd data-move="30">…</dd></div>
+    <div><dt>90 days</dt><dd data-move="90">…</dd></div>
+    <div><dt>1 year</dt><dd data-move="365">…</dd></div>
+  </dl>
+  {% include "investapp/_chart.html" %}
 </section>
-<section class="facts">
-  <div><h2>Live prices</h2><p>Every trade uses the current Bitcoin market price. If the market falls, so does your portfolio.</p></div>
-  <div><h2>Nothing to deposit</h2><p>Your demo balance is ready as soon as you sign up, so you can place your first trade right away.</p></div>
-  <div><h2>Start over anytime</h2><p>Bad run? Reset to ${{ starting|floatformat:"0g" }} and try a different approach.</p></div>
+
+<section class="block whatif" data-whatif>
+  <div>
+    <h2>What if you had bought back then?</h2>
+    <p>Pick an amount and a date to see what it would be worth at today's price.</p>
+    <form>
+      <label for="whatif-amount">Amount in dollars</label>
+      <input id="whatif-amount" type="number" inputmode="decimal" min="1" max="1000000" step="1" value="500">
+      <fieldset>
+        <legend>Bought</legend>
+        <label><input type="radio" name="ago" value="7"><span>7 days ago</span></label>
+        <label><input type="radio" name="ago" value="30"><span>30 days ago</span></label>
+        <label><input type="radio" name="ago" value="90"><span>90 days ago</span></label>
+        <label><input type="radio" name="ago" value="365" checked><span>1 year ago</span></label>
+      </fieldset>
+    </form>
+  </div>
+  <div class="answer" aria-live="polite">
+    <p data-answer-label>It would now be worth</p>
+    <p class="big" data-answer>…</p>
+    <p data-answer-detail>&nbsp;</p>
+    <p class="fine">Based on real past prices, before fees. Past prices don't predict future ones.</p>
+  </div>
+</section>
+
+<section class="block">
+  <div class="block-head"><h2>Trading in three steps</h2></div>
+  <ol class="steps">
+    <li><h3>Open an account</h3><p>Choose a username and password. Your ${{ starting|floatformat:"0g" }} demo balance is there straight away.</p></li>
+    <li><h3>Place a trade</h3><p>Type an amount in dollars and buy. You get the market price at that moment.</p></li>
+    <li><h3>Watch it move</h3><p>Your portfolio rises and falls with Bitcoin. Sell whenever you think the time is right.</p></li>
+  </ol>
+</section>
+
+<section class="block rows">
+  <div class="row">
+    <div><h2>Buy and sell in seconds</h2><p>See how much Bitcoin your dollars will get before you commit. Trade a dollar or your whole balance with one tap.</p></div>
+    <div class="mock" role="img" aria-label="Example of the trade form: buying 500 dollars of Bitcoin">
+      <span class="mock-tag">Example</span>
+      <div class="mock-sides"><b>Buy</b><span>Sell</span></div>
+      <div class="mock-input"><span>$500.00</span><i>Max</i></div>
+      <div class="mock-btn">Buy BTC</div>
+    </div>
+  </div>
+  <div class="row flip">
+    <div><h2>Know exactly where you stand</h2><p>Your portfolio shows its total value, your profit or loss, and the average price you paid, alongside a record of your latest trades.</p></div>
+    <div class="mock" role="img" aria-label="Example of a portfolio worth 10,420 dollars, up 4.2 percent">
+      <span class="mock-tag">Example</span>
+      <p class="mock-total">$10,420.00</p><p class="delta up">+$420.00 (+4.20%)</p>
+      <div class="mock-split"><i></i></div>
+      <div class="mock-legend"><span>Bitcoin $6,420</span><span>Cash $4,000</span></div>
+    </div>
+  </div>
+  <div class="row">
+    <div><h2>See how you rank</h2><p>Watch trades come in live from players and our house bots. Everyone starts with the same balance, so the leaderboard comes down to the trades you make. Had a bad run? Reset and go again.</p></div>
+    <div class="mock" role="img" aria-label="Example of a leaderboard with three players">
+      <span class="mock-tag">Example</span>
+      <div class="mock-rank"><b>1</b><span>Player one</span><em class="delta up">+12.40%</em></div>
+      <div class="mock-rank me"><b>2</b><span>You</span><em class="delta up">+4.20%</em></div>
+      <div class="mock-rank"><b>3</b><span>Player three</span><em class="delta down">−1.85%</em></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="learn">
+  <div class="block-head"><h2>Bitcoin basics</h2><p>Five things worth knowing before you spend real money.</p></div>
+  <div class="learn">
+    <article class="wide"><h3>What Bitcoin is</h3><p>Bitcoin is digital money that no bank or government runs. Thousands of computers around the world keep a shared record of every payment, and there will never be more than 21 million coins.</p></article>
+    <article><h3>Why the price jumps</h3><p>The price is whatever buyers and sellers agree on. News, new rules and big trades can move it by several percent in a day.</p></article>
+    <article><h3>You can buy a tiny piece</h3><p>One bitcoin splits into 100 million parts called satoshis, so you never need to buy a whole coin.</p></article>
+    <article><h3>What a wallet does</h3><p>A wallet holds the secret keys that let you spend your Bitcoin. Anyone with your recovery phrase can take it all, so never share it.</p></article>
+    <article><h3>How to spot a scam</h3><p>Promised profits, pressure to act fast, and paying a fee before you can withdraw are all warning signs. Walk away.</p></article>
+  </div>
+</section>
+
+<section class="block real-band">
+  <div><h2>Ready for the real thing?</h2><p>Buy actual Bitcoin from {{ provider }} and keep it in your own wallet.</p><a class="btn dark" href="{% url 'buy_bitcoin' %}">Buy real Bitcoin</a></div>
+  <img src="{% static 'coin.png' %}" alt="" width="560" height="560" loading="lazy">
+</section>
+
+<section class="block faq" id="faq">
+  <h2>Questions people ask</h2>
+  <div>
+    <details><summary>Is this real money?</summary><p>No. Your balance and the Bitcoin in your portfolio are for practice. The prices are real, so your results show how your trades would have gone, before fees.</p></details>
+    <details><summary>Can I deposit or withdraw?</summary><p>No, there's nothing to pay in or cash out. If anyone asks you for a deposit or a fee for this site, it's a scam.</p></details>
+    <details><summary>Where do the prices come from?</summary><p>From CoinGecko, with Kraken as a backup. If the last price is more than five minutes old, trading pauses until a new one arrives.</p></details>
+    <details><summary>Can I buy real Bitcoin here?</summary><p>Not from us. <a href="{% url 'buy_bitcoin' %}">The Buy Bitcoin page</a> takes you to {{ provider }}, a separate company, and what you buy goes to your own wallet.</p></details>
+    <details><summary>Who can see my portfolio?</summary><p>Other signed-in players can see your username, portfolio value, return and trades on the leaderboard.</p></details>
+    <details><summary>What if I forget my password?</summary><p>There's no password reset yet, so save it in a password manager.</p></details>
+  </div>
+</section>
+
+<section class="closing">
+  <h2>Make your first trade today.</h2>
+  {% if user.is_authenticated %}<a class="btn" href="{% url 'dashboard' %}">Open your portfolio</a>
+  {% else %}<a class="btn" href="{% url 'signup' %}">Open an account</a>{% endif %}
 </section>
 {% endblock %}
