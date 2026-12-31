@@ -1,14 +1,16 @@
 import time
+from io import StringIO
 from decimal import Decimal
 from unittest.mock import Mock, patch
 
 import requests
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.core.management import call_command
 from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 
-from . import bots, prices
+from . import bots, prices, throttle
 from .models import STARTING_CASH, Account, Trade
 
 PRICE = Decimal("50000.00")
@@ -166,7 +168,7 @@ class PageTests(SiteTestCase):
         response = self.client.post(
             url, {"username": "new", "password1": "correct-horse-9", "password2": "correct-horse-9"}
         )
-        self.assertRedirects(response, reverse("dashboard"))
+        self.assertRedirects(response, reverse("recovery_code"))
         self.assertEqual(Account.objects.get(user__username="new").cash, STARTING_CASH)
 
     def test_login_and_logout(self):
@@ -187,6 +189,87 @@ class PageTests(SiteTestCase):
 
     def test_history_rejects_unknown_ranges(self):
         self.assertEqual(self.client.get(reverse("api_history"), {"days": "9999"}).status_code, 400)
+
+
+class AccountAccessTests(SiteTestCase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.code = self.account.new_recovery_code()
+        self.client.logout()
+
+    def recover(self, username="sam", code=None, password="brand-new-horse-7"):
+        return self.client.post(reverse("recover"), {
+            "username": username, "code": code or self.code,
+            "new_password1": password, "new_password2": password,
+        })
+
+    def can_log_in(self, password):
+        return Client().login(username="sam", password=password)
+
+    def test_code_sets_a_new_password_once(self):
+        other_device = Client()
+        other_device.login(username="sam", password="correct-horse-9")
+        self.assertRedirects(self.recover(code=self.code.lower().replace("-", " ")), reverse("recovery_code"))
+        self.assertTrue(self.can_log_in("brand-new-horse-7"))
+        self.assertFalse(self.can_log_in("correct-horse-9"))
+        self.assertEqual(other_device.get(reverse("dashboard")).status_code, 302)  # signed out
+        self.client.logout()
+        self.assertContains(self.recover(password="another-horse-8"), "don&#x27;t match")
+
+    def test_wrong_code_weak_password_staff_and_bots_are_refused(self):
+        self.assertContains(self.recover(code="AAAA-AAAA-AAAA-AAAA-AAAA"), "don&#x27;t match")
+        self.assertContains(self.recover(username="nobody"), "don&#x27;t match")
+        self.assertContains(self.recover(password="123"), "too short")
+        for change in ({"is_staff": True}, {"is_staff": False, "is_active": False}):
+            User.objects.filter(pk=self.user.pk).update(**change)
+            self.assertContains(self.recover(), "don&#x27;t match")
+
+    def test_account_without_a_code_cannot_be_recovered(self):
+        Account.objects.update(recovery_hash="")
+        self.assertContains(self.recover(), "don&#x27;t match")
+
+    def test_recovery_and_login_pause_after_too_many_tries(self):
+        for _ in range(throttle.MAX_FAILURES):
+            throttle.record_failure("recovery", "sam")
+            self.assertFalse(self.can_log_in("wrong"))
+        self.assertContains(self.recover(), "Too many wrong tries")
+        self.assertFalse(self.can_log_in("correct-horse-9"))
+        cache.clear()
+        self.assertTrue(self.can_log_in("correct-horse-9"))
+
+    def test_code_is_shown_until_saved_and_a_new_one_needs_the_password(self):
+        self.client.login(username="sam", password="correct-horse-9")
+        url = reverse("recovery_code")
+        self.assertContains(self.client.post(url, {"password": "wrong"}), "isn&#x27;t right")
+        self.client.post(url, {"password": "correct-horse-9"})
+        self.assertContains(self.client.get(url), 'class="code"')
+        self.client.post(url, {"saved": "1"})
+        self.assertNotContains(self.client.get(url), 'class="code"')
+        self.assertFalse(self.account.check_recovery_code(self.code))
+
+
+class EnsureAdminTests(TestCase):
+    def run_with(self, **env):
+        out = StringIO()
+        with patch.dict("os.environ", env):
+            call_command("ensure_admin", stdout=out, stderr=out)
+        return out.getvalue()
+
+    def test_creates_an_admin_who_can_sign_in(self):
+        self.run_with(ADMIN_USERNAME="boss", ADMIN_PASSWORD="correct-horse-9")
+        self.assertTrue(self.client.login(username="boss", password="correct-horse-9"))
+        for page in ("", "auth/user/", "investapp/account/", "investapp/trade/"):
+            self.assertEqual(self.client.get(f"/admin/{page}").status_code, 200)
+
+    def test_never_changes_existing_users_or_accepts_weak_passwords(self):
+        User.objects.create_user("sam", password="correct-horse-9")
+        self.assertIn("already has", self.run_with(ADMIN_USERNAME="Sam", ADMIN_PASSWORD="another-horse-8"))
+        self.assertIn("not created", self.run_with(ADMIN_USERNAME="boss", ADMIN_PASSWORD="123"))
+        self.run_with(ADMIN_USERNAME="", ADMIN_PASSWORD="")
+        self.assertFalse(User.objects.filter(is_superuser=True).exists())
+        self.assertTrue(self.client.login(username="sam", password="correct-horse-9"))
 
 
 class LiveBoardTests(SiteTestCase):

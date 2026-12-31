@@ -1,0 +1,13 @@
+{% extends "investapp/base.html" %}
+{% block title %}Reset password{% endblock %}
+{% block content %}
+<section class="card auth">
+  <h1>Reset your password</h1>
+  <p>Enter the recovery code you saved when you signed up, then choose a new password.</p>
+  <form method="post">
+    {% include "investapp/_fields.html" %}
+    <button class="btn full">Set new password</button>
+  </form>
+  <p>Remembered it? <a href="{% url 'login' %}">Log in</a></p>
+</section>
+{% endblock %}

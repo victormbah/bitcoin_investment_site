@@ -53,6 +53,11 @@
   {% else %}<p class="empty">No trades yet. Place your first one above.</p>{% endif %}
 </section>
 
+<section class="account-links">
+  {% if not account.recovery_hash %}<p>You don't have a recovery code yet. Without one, a forgotten password can't be reset.</p>{% endif %}
+  <a href="{% url 'recovery_code' %}">Get a new recovery code</a>
+</section>
+
 <details class="reset">
   <summary>Reset portfolio</summary>
   <p>This permanently deletes your trade history and puts you back to ${{ starting|floatformat:"0g" }}.</p>

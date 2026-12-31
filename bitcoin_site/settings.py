@@ -81,6 +81,15 @@ DATABASES = {
     )
 }
 
+AUTHENTICATION_BACKENDS = ["investapp.throttle.ThrottledBackend"]
+# In memory, so it needs a single web process (prices, bot turns and login limits live here).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "OPTIONS": {"MAX_ENTRIES": 20000},
+    }
+}
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"django.contrib.auth.password_validation.{name}"}
     for name in (

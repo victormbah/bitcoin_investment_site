@@ -8,6 +8,7 @@
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     <button class="btn full">Log in</button>
   </form>
+  <p><a href="{% url 'recover' %}">Forgot your password?</a></p>
   <p>New here? <a href="{% url 'signup' %}">Create an account</a></p>
 </section>
 {% endblock %}

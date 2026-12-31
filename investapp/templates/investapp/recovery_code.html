@@ -1,0 +1,21 @@
+{% extends "investapp/base.html" %}
+{% block title %}Recovery code{% endblock %}
+{% block content %}
+<section class="card auth">
+  {% if code %}
+  <h1>Save your recovery code</h1>
+  <p>If you forget your password, this code is the only way back into your account. Keep it in a password manager or write it down. Don't share it.</p>
+  <p class="code">{{ code }}</p>
+  <form method="post">{% csrf_token %}<button class="btn full" name="saved" value="1">I've saved it</button></form>
+  <p class="hint">We can't show this code again after you continue.</p>
+  {% else %}
+  <h1>Get a new recovery code</h1>
+  <p>A recovery code lets you set a new password if you forget yours. A new code replaces your old one.</p>
+  <form method="post">{% csrf_token %}
+    <div class="field"><label for="password">Your password</label><input id="password" type="password" name="password" autocomplete="current-password" required>
+    {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}</div>
+    <button class="btn full">Get a new code</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

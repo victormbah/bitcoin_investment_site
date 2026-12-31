@@ -1,15 +1,19 @@
 from decimal import Decimal
 
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import authenticate, login
+from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.db.models import DecimalField, ExpressionWrapper, F, Value
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_POST
 
 from .bots import take_turn
-from .forms import SignupForm, TradeForm
+from . import throttle
+from .forms import RecoveryForm, SignupForm, TradeForm
 from .models import STARTING_CASH, Account, Trade, TradeError
 from .prices import RANGES, get_history, get_quote
 
@@ -30,10 +34,60 @@ def signup_view(request):
     form = SignupForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         user = form.save()
-        Account.for_user(user)
         login(request, user)
-        return redirect("dashboard")
+        request.session["recovery_code"] = Account.for_user(user).new_recovery_code()
+        return redirect("recovery_code")
     return render(request, "investapp/signup.html", {"form": form, "starting": STARTING_CASH})
+
+
+@never_cache
+@login_required
+def recovery_code(request):
+    """Show a new code until the player says it's saved, or make a new one."""
+    error = ""
+    if request.method == "POST":
+        if "saved" in request.POST:
+            request.session.pop("recovery_code", None)
+            return redirect("dashboard")
+        name = request.user.get_username()
+        if authenticate(request, username=name, password=request.POST.get("password", "")) == request.user:
+            request.session["recovery_code"] = Account.for_user(request.user).new_recovery_code()
+            return redirect("recovery_code")
+        error = "That password isn't right."
+    return render(request, "investapp/recovery_code.html", {
+        "code": request.session.get("recovery_code"), "error": error,
+    })
+
+
+@never_cache
+@sensitive_post_parameters()
+def recover(request):
+    """Set a new password with a recovery code, for people who are locked out."""
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+    if request.method != "POST":
+        return render(request, "investapp/recover.html", {"form": RecoveryForm(None)})
+
+    username = request.POST.get("username", "").strip()
+    account = Account.objects.select_related("user").filter(
+        user__username=username, user__is_active=True, user__is_staff=False, is_bot=False
+    ).first()
+    form = RecoveryForm(account.user if account else User(username=username), request.POST)
+    if form.is_valid():
+        if throttle.is_blocked("recovery", username):
+            form.add_error(None, "Too many wrong tries. Wait 15 minutes and try again.")
+        elif not account or not account.check_recovery_code(form.cleaned_data["code"]):
+            throttle.record_failure("recovery", username)
+            form.add_error(None, "That username and recovery code don't match.")
+        else:
+            user = form.save()
+            throttle.clear("recovery", username)
+            throttle.clear("login", username)
+            login(request, user)
+            request.session["recovery_code"] = account.new_recovery_code()  # each code works once
+            messages.success(request, "Your password has been changed.")
+            return redirect("recovery_code")
+    return render(request, "investapp/recover.html", {"form": form})
 
 
 @login_required

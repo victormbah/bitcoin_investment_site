@@ -1,12 +1,17 @@
+import secrets
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 from django.conf import settings
+from django.contrib.auth.hashers import check_password, make_password
 from django.db import models, transaction
 
 STARTING_CASH = Decimal("10000.00")
 MIN_TRADE_USD = Decimal("1.00")
 CENT = Decimal("0.01")
 SATOSHI = Decimal("0.00000001")
+
+
+RECOVERY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no look-alikes such as O and 0
 
 
 class TradeError(Exception):
@@ -22,6 +27,7 @@ class Account(models.Model):
     # What the BTC currently held cost, used for the average buy price.
     cost_basis = models.DecimalField(max_digits=16, decimal_places=2, default=Decimal("0"))
     is_bot = models.BooleanField(default=False)  # always shown to players as a bot
+    recovery_hash = models.CharField(max_length=128, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -36,6 +42,17 @@ class Account(models.Model):
 
     def total_value(self, price):
         return self.cash + self.btc_value(price)
+
+    def new_recovery_code(self):
+        """Replace the recovery code and return the new one. Only its hash is stored."""
+        code = "".join(secrets.choice(RECOVERY_ALPHABET) for _ in range(20))
+        self.recovery_hash = make_password(code)
+        self.save(update_fields=["recovery_hash"])
+        return "-".join(code[i:i + 4] for i in range(0, 20, 4))
+
+    def check_recovery_code(self, code):
+        cleaned = "".join(c for c in code.upper() if c.isalnum())
+        return bool(self.recovery_hash) and check_password(cleaned, self.recovery_hash)
 
     @classmethod
     def for_user(cls, user):
