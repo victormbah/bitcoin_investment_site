@@ -1,4 +1,4 @@
-"""BTC market data from CoinGecko, cached so page loads rarely wait on it."""
+"""BTC market data from CoinGecko, or Kraken when CoinGecko fails. Cached in memory."""
 import logging
 import os
 import threading
@@ -11,12 +11,19 @@ from django.core.cache import cache
 logger = logging.getLogger(__name__)
 
 API = "https://api.coingecko.com/api/v3"
+KRAKEN = "https://api.kraken.com/0/public/OHLC"
+KRAKEN_MINUTES = {1: 15, 7: 60, 30: 240, 90: 1440, 365: 1440}  # candle size per range
 RANGES = (1, 7, 30, 90, 365)
 FRESH_SECONDS = 60
 TRADABLE_SECONDS = 5 * 60  # trading pauses once the price is older than this
 HISTORY_SECONDS = 15 * 60
 RETRY_SECONDS = 30
 KEEP_SECONDS = 24 * 60 * 60
+
+FETCH_ERRORS = (
+    requests.RequestException, ValueError, KeyError, IndexError, TypeError,
+    AttributeError, ArithmeticError, StopIteration,
+)
 
 _refresh_lock = threading.Lock()
 
@@ -32,7 +39,7 @@ def _fetch(path, params):
 def _cached(key, fresh_for, load):
     """Return (value, age_in_seconds), or (None, None) if nothing ever loaded.
 
-    Falls back to the last good value when CoinGecko fails or rate-limits us.
+    Falls back to the last good value when every source fails or rate-limits us.
     """
 
     def read():
@@ -48,42 +55,87 @@ def _cached(key, fresh_for, load):
             return value, age
         try:
             loaded = load()
-        except (requests.RequestException, ValueError, KeyError, TypeError, ArithmeticError) as exc:
-            logger.warning("CoinGecko request failed for %s: %s", key, exc)
+        except FETCH_ERRORS as exc:
+            logger.warning("No price source worked for %s: %s", key, exc)
             cache.set(f"{key}:failed", True, RETRY_SECONDS)
             return value, age
         cache.set(key, (loaded, time.time()), KEEP_SECONDS)
         return loaded, 0
 
 
+def _first_working(*sources):
+    """Try each source in turn; raise the last error if they all fail."""
+    for source in sources[:-1]:
+        try:
+            return source()
+        except FETCH_ERRORS as exc:
+            logger.warning("%s failed, trying the next source: %s", source.__name__, exc)
+    return sources[-1]()
+
+
+def _kraken_closes(days):
+    """[[timestamp_ms, close], ...] from Kraken's public candles, oldest first."""
+    response = requests.get(
+        KRAKEN,
+        params={
+            "pair": "XBTUSD",
+            "interval": KRAKEN_MINUTES[days],
+            "since": int(time.time() - days * 86400),
+        },
+        timeout=6,
+    )
+    response.raise_for_status()
+    data = response.json()
+    if data["error"]:
+        raise ValueError(f"Kraken: {data['error']}")
+    candles = next(rows for pair, rows in data["result"].items() if pair != "last")
+    return [[int(row[0]) * 1000, float(row[4])] for row in candles]
+
+
+def _make_quote(price, change):
+    price = Decimal(str(price)).quantize(Decimal("0.01"))
+    if not price > 0:
+        raise ValueError("price is not positive")
+    return {"price": price, "change": float(change or 0)}
+
+
+def _thin(points):
+    if len(points) < 2:
+        raise ValueError("not enough points")
+    step = max(1, len(points) // 200)
+    # Count back from the end so the latest point is always kept.
+    return [[int(t), round(float(p), 2)] for t, p in points[::-1][::step][::-1]]
+
+
 def get_quote():
     """{'price', 'change', 'fresh'}, or None when no price has ever loaded."""
 
-    def load():
+    def coingecko():
         data = _fetch(
             "/simple/price",
             {"ids": "bitcoin", "vs_currencies": "usd", "include_24hr_change": "true"},
         )["bitcoin"]
-        price = Decimal(str(data["usd"])).quantize(Decimal("0.01"))
-        if price <= 0:
-            raise ValueError("price is not positive")
-        return {"price": price, "change": float(data.get("usd_24h_change") or 0)}
+        return _make_quote(data["usd"], data.get("usd_24h_change"))
 
-    quote, age = _cached("btc-quote", FRESH_SECONDS, load)
+    def kraken():
+        closes = _thin(_kraken_closes(1))
+        first, last = closes[0][1], closes[-1][1]
+        return _make_quote(last, (last - first) / first * 100)
+
+    quote, age = _cached("btc-quote", FRESH_SECONDS, lambda: _first_working(coingecko, kraken))
     return {**quote, "fresh": age < TRADABLE_SECONDS} if quote else None
 
 
 def get_history(days):
     """A list of [timestamp_ms, price], or None when unavailable."""
 
-    def load():
-        points = _fetch(
-            "/coins/bitcoin/market_chart", {"vs_currency": "usd", "days": days}
-        )["prices"]
-        if len(points) < 2:
-            raise ValueError("not enough points")
-        step = max(1, len(points) // 200)
-        # Count back from the end so the latest point is always kept.
-        return [[int(t), round(float(p), 2)] for t, p in points[::-1][::step][::-1]]
+    def coingecko():
+        params = {"vs_currency": "usd", "days": days}
+        return _thin(_fetch("/coins/bitcoin/market_chart", params)["prices"])
 
-    return _cached(f"btc-history-{days}", HISTORY_SECONDS, load)[0]
+    def kraken():
+        return _thin(_kraken_closes(days))
+
+    return _cached(
+        f"btc-history-{days}", HISTORY_SECONDS, lambda: _first_working(coingecko, kraken)
+    )[0]

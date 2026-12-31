@@ -11,7 +11,7 @@ A Bitcoin trading simulator built with Django. Every player starts with $10,000 
 - Price chart for 1 day to 1 year
 - Leaderboard, and a reset button to start over
 
-Price data comes from [CoinGecko](https://www.coingecko.com). Trading pauses if the last price is more than 5 minutes old.
+Price data comes from [CoinGecko](https://www.coingecko.com), with [Kraken](https://www.kraken.com) as an automatic backup. Trading pauses if the last price is more than 5 minutes old.
 
 ## Run it locally
 

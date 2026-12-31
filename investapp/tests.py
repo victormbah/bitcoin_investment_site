@@ -188,13 +188,13 @@ class PriceTests(SimpleTestCase):
                 patch("investapp.prices.requests.get", side_effect=requests.Timeout) as get,
             ):
                 self.assertEqual(prices.get_quote(), {"price": PRICE, "change": 2.0, "fresh": fresh})
-                self.assertEqual(get.call_count, 1)
+                self.assertEqual(get.call_count, 2)  # CoinGecko, then Kraken
 
     def test_failures_are_not_retried_immediately(self):
         with patch("investapp.prices.requests.get", side_effect=requests.Timeout) as get:
             self.assertIsNone(prices.get_quote())
             self.assertIsNone(prices.get_quote())
-            self.assertEqual(get.call_count, 1)
+            self.assertEqual(get.call_count, 2)
 
     def test_bad_data_is_never_a_price(self):
         for data in ({}, {"bitcoin": {"usd": 0}}, {"bitcoin": {"usd": None}}, []):
@@ -208,3 +208,24 @@ class PriceTests(SimpleTestCase):
             result = prices.get_history(30)
         self.assertLessEqual(len(result), 250)
         self.assertEqual(result[-1], [999, 1099.0])
+
+    def test_kraken_takes_over_when_coingecko_is_rate_limited(self):
+        candles = [[1000 + i, "0", "0", "0", str(50000 + i * 100), "0", "0", 1] for i in range(11)]
+        kraken = self.reply({"error": [], "result": {"XXBTZUSD": candles, "last": 1009}})
+
+        def get(url, **kwargs):
+            if "coingecko" in url:
+                raise requests.HTTPError("429 Too Many Requests")
+            return kraken
+
+        with patch("investapp.prices.requests.get", side_effect=get):
+            self.assertEqual(
+                prices.get_quote(), {"price": Decimal("51000.00"), "change": 2.0, "fresh": True}
+            )
+            history = prices.get_history(30)
+        self.assertEqual((history[0], history[-1]), ([1000000, 50000.0], [1010000, 51000.0]))
+
+    def test_kraken_error_reply_is_not_a_price(self):
+        reply = self.reply({"error": ["EGeneral:Too many requests"], "result": {}})
+        with patch("investapp.prices.requests.get", return_value=reply):
+            self.assertIsNone(prices.get_quote())
