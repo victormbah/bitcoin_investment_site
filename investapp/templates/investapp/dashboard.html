@@ -11,8 +11,8 @@
     {% else %}<p>The live price is unavailable, so we can't value your BTC right now.</p>{% endif %}
   </div>
   <dl class="stats">
-    <div><dt>Play money</dt><dd>{{ account.cash|usd }}</dd></div>
-    <div><dt>Simulated BTC</dt><dd>{{ account.btc|floatformat:8 }}</dd>{% if quote %}<dd class="sub">worth {{ btc_value|usd }}</dd>{% endif %}</div>
+    <div><dt>Cash</dt><dd>{{ account.cash|usd }}</dd></div>
+    <div><dt>Bitcoin</dt><dd>{{ account.btc|floatformat:8 }}</dd>{% if quote %}<dd class="sub">worth {{ btc_value|usd }}</dd>{% endif %}</div>
     <div><dt>Average buy price</dt><dd>{% if account.average_buy_price %}{{ account.average_buy_price|usd }}{% else %}None yet{% endif %}</dd></div>
   </dl>
 </section>
@@ -49,7 +49,7 @@
     <thead><tr><th scope="col">Date (UTC)</th><th scope="col">Side</th><th scope="col" class="num">Dollars</th><th scope="col" class="num">BTC</th><th scope="col" class="num">Price</th></tr></thead>
     <tbody>{% for t in trades %}<tr><td>{{ t.created_at|date:"M j, Y, H:i" }}</td><td>{{ t.get_side_display }}</td><td class="num">{{ t.usd|usd }}</td><td class="num">{{ t.btc }}</td><td class="num">{{ t.price|usd }}</td></tr>{% endfor %}</tbody>
   </table></div>
-  {% else %}<p class="empty">No trades yet. Buy some simulated BTC above to get going.</p>{% endif %}
+  {% else %}<p class="empty">No trades yet. Place your first one above.</p>{% endif %}
 </section>
 
 <details class="reset">

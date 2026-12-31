@@ -4,7 +4,7 @@
 {% block content %}
 <section class="card auth">
   <h1>Create your account</h1>
-  <p>You'll start with ${{ starting|floatformat:"0g" }} in play money. Other players can see your username on the leaderboard once you trade.</p>
+  <p>You'll start with a ${{ starting|floatformat:"0g" }} demo balance. Other players can see your username on the leaderboard once you trade.</p>
   <form method="post">
     {% include "investapp/_fields.html" %}
     <p class="hint">Use at least 8 characters, not all numbers, and don't reuse a password from another site.</p>

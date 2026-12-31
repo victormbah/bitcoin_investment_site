@@ -4,11 +4,11 @@
 {% block content %}
 <section class="hero">
   <div>
-    <h1>Trade Bitcoin without risking a cent.</h1>
-    <p class="lede">You get ${{ starting|floatformat:"0g" }} in play money and the live market price. Buy, sell, and find out how you would really have done.</p>
+    <h1>Trade Bitcoin at live market prices.</h1>
+    <p class="lede">Open an account with a ${{ starting|floatformat:"0g" }} demo balance, then buy, sell and track every move in your portfolio.</p>
     <div class="actions">
       {% if user.is_authenticated %}<a class="btn" href="{% url 'dashboard' %}">Open your portfolio</a>
-      {% else %}<a class="btn" href="{% url 'signup' %}">Start with ${{ starting|floatformat:"0g" }}</a>
+      {% else %}<a class="btn" href="{% url 'signup' %}">Open an account</a>
       <a class="btn quiet" href="{% url 'login' %}">Log in</a>{% endif %}
     </div>
   </div>
@@ -23,8 +23,8 @@
 </section>
 {% include "investapp/_chart.html" %}
 <section class="facts">
-  <div><h2>Real prices</h2><p>Every trade uses the current Bitcoin market price. If the market falls, so does your portfolio.</p></div>
-  <div><h2>Pretend money</h2><p>There are no deposits, wallets or payouts. You can't lose real money here, or make any.</p></div>
+  <div><h2>Live prices</h2><p>Every trade uses the current Bitcoin market price. If the market falls, so does your portfolio.</p></div>
+  <div><h2>Nothing to deposit</h2><p>Your demo balance is ready as soon as you sign up, so you can place your first trade right away.</p></div>
   <div><h2>Start over anytime</h2><p>Bad run? Reset to ${{ starting|floatformat:"0g" }} and try a different approach.</p></div>
 </section>
 {% endblock %}

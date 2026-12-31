@@ -55,7 +55,7 @@ class Account(models.Model):
 
         if buying:
             if usd > account.cash:
-                raise TradeError(f"You only have ${account.cash:,.2f} of play money to spend.")
+                raise TradeError(f"You only have ${account.cash:,.2f} to spend.")
             btc = (usd / price).quantize(SATOSHI, ROUND_DOWN)
             account.cash -= usd
             account.btc += btc
@@ -63,7 +63,7 @@ class Account(models.Model):
         else:
             btc = account.btc if everything else (usd / price).quantize(SATOSHI, ROUND_DOWN)
             if not account.btc:
-                raise TradeError("You don't hold any simulated BTC to sell.")
+                raise TradeError("You don't hold any BTC to sell.")
             if usd > account.btc_value(price):
                 raise TradeError(
                     f"Your BTC is worth ${account.btc_value(price):,.2f}. Enter that much or less."

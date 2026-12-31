@@ -7,6 +7,17 @@
     return response.json();
   };
 
+  // --- Welcome popup, once per visit ----------------------------------------
+  const welcome = document.querySelector("[data-welcome]");
+  let seen = false;
+  try { seen = sessionStorage.getItem("welcomed") === "1"; } catch { /* storage blocked: show it */ }
+  if (welcome && !seen) {
+    welcome.showModal();
+    welcome.addEventListener("close", () => {
+      try { sessionStorage.setItem("welcomed", "1"); } catch { /* shown again next page */ }
+    });
+  }
+
   // --- Trade form ---------------------------------------------------------
   const form = document.querySelector("[data-trade]");
   let updateEstimate = () => {};
@@ -22,7 +33,7 @@
       const price = Number(form.dataset.price);
       if (everything.value) amount.value = available().toFixed(2);
       const usd = Number(amount.value);
-      submit.textContent = selling() ? "Sell simulated BTC" : "Buy simulated BTC";
+      submit.textContent = selling() ? "Sell BTC" : "Buy BTC";
       hint.textContent = usd > 0 && price > 0
         ? `About ${(usd / price).toFixed(8)} BTC`
         : `You have ${money(available())} to ${selling() ? "sell" : "spend"}.`;

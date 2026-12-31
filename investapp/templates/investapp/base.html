@@ -3,18 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Practice trading Bitcoin at live prices with play money. No deposits, no real funds.">
+  <meta name="description" content="Trade Bitcoin at live market prices with a demo balance.">
   <meta name="theme-color" content="#12110f">
-  <title>{% block title %}Bitcoin Vault{% endblock %} | Bitcoin trading simulator</title>
+  <title>{% block title %}Bitcoin Vault{% endblock %} | Demo trading</title>
   <link rel="icon" type="image/png" href="{% static 'logo.png' %}">
   <link rel="stylesheet" href="{% static 'site.css' %}">
   <script src="{% static 'site.js' %}" defer></script>
 </head>
 <body data-price-url="{% url 'api_price' %}">
   <a class="skip" href="#main">Skip to content</a>
-  <p class="simbar"><strong>Simulator.</strong> Play money only. Never send anyone Bitcoin or cash for this site.</p>
+  <dialog class="welcome" data-welcome aria-labelledby="welcome-title">
+    <img src="{% static 'logo.png' %}" alt="" width="56" height="56">
+    <h2 id="welcome-title">Welcome to Bitcoin Vault</h2>
+    <p>This is a trading demo. Prices are live, but balances are play money and can't be deposited or cashed out. Never send anyone Bitcoin or cash for this site.</p>
+    <form method="dialog"><button class="btn full" autofocus>Got it</button></form>
+  </dialog>
   <header class="top wrap">
-    <a class="brand" href="{% url 'home' %}"><img src="{% static 'logo.png' %}" alt="" width="32" height="32">Bitcoin Vault</a>
+    <a class="brand" href="{% url 'home' %}"><img src="{% static 'logo.png' %}" alt="" width="32" height="32">Bitcoin Vault <span class="tag">Demo</span></a>
     <nav aria-label="Main">
       {% if user.is_authenticated %}
         <a href="{% url 'dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>Portfolio</a>
@@ -31,7 +36,7 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="wrap">
-    <p>Bitcoin Vault is an educational project. It holds no real assets, and nothing here is financial advice.</p>
+    <p>Demo trading with virtual funds. Not financial advice.</p>
     <p>Price data by <a href="https://www.coingecko.com" rel="noopener">CoinGecko</a> and <a href="https://www.kraken.com" rel="noopener">Kraken</a></p>
   </footer>
 </body>

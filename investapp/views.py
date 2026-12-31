@@ -75,7 +75,7 @@ def trade(request):
     else:
         verb = "Bought" if done.side == Trade.BUY else "Sold"
         messages.success(
-            request, f"{verb} {done.btc:.8f} simulated BTC for ${done.usd:,.2f} at ${done.price:,.2f}."
+            request, f"{verb} {done.btc:.8f} BTC for ${done.usd:,.2f} at ${done.price:,.2f}."
         )
     return redirect("dashboard")
 
@@ -84,7 +84,7 @@ def trade(request):
 @require_POST
 def reset(request):
     Account.reset(request.user)
-    messages.success(request, f"Portfolio reset. You have ${STARTING_CASH:,.0f} of play money again.")
+    messages.success(request, f"Portfolio reset. You have ${STARTING_CASH:,.0f} to trade with again.")
     return redirect("dashboard")
 
 

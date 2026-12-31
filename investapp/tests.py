@@ -116,12 +116,16 @@ class TradingTests(SiteTestCase):
 
 
 class PageTests(SiteTestCase):
-    def test_every_page_is_labelled_as_a_simulator(self):
+    def test_every_page_has_the_demo_notice_and_tag(self):
         for name in ("dashboard", "leaderboard", "home"):
-            self.assertContains(self.client.get(reverse(name)), "Play money only")
+            response = self.client.get(reverse(name))
+            self.assertContains(response, "balances are play money")
+            self.assertContains(response, 'class="tag">Demo<')
         self.client.logout()
         for name in ("home", "login", "signup"):
-            self.assertContains(self.client.get(reverse(name)), "Play money only")
+            response = self.client.get(reverse(name))
+            self.assertContains(response, "balances are play money")
+            self.assertContains(response, 'class="tag">Demo<')
 
     def test_pages_survive_missing_price(self):
         self.set_quote(None)

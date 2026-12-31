@@ -4,7 +4,7 @@
 {% block content %}
 <section class="history">
   <h1>Leaderboard</h1>
-  <p class="lede">Top play-money portfolios, valued at the current Bitcoin price. Everyone starts with ${{ starting|floatformat:"0g" }}.</p>
+  <p class="lede">Top portfolios, valued at the current Bitcoin price. Everyone starts with ${{ starting|floatformat:"0g" }}.</p>
   {% if not quote %}<p class="empty">The live price is unavailable, so we can't rank portfolios right now.</p>
   {% elif rows %}
   <div class="scroll" tabindex="0" role="region" aria-label="Leaderboard"><table>
