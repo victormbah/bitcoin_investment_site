@@ -1,0 +1,18 @@
+<section class="card chart" data-history-url="{% url 'api_history' %}" aria-label="Bitcoin price chart">
+  <div class="chart-head">
+    <div>
+      <h2>Bitcoin price, US dollars</h2>
+      <p class="chart-change" data-change aria-live="polite">&nbsp;</p>
+    </div>
+    <div class="ranges" role="group" aria-label="Time range">
+      <button type="button" data-days="1" aria-label="1 day" aria-pressed="false">1D</button>
+      <button type="button" data-days="7" aria-label="7 days" aria-pressed="false">7D</button>
+      <button type="button" data-days="30" aria-label="30 days" aria-pressed="true">30D</button>
+      <button type="button" data-days="90" aria-label="90 days" aria-pressed="false">90D</button>
+      <button type="button" data-days="365" aria-label="1 year" aria-pressed="false">1Y</button>
+    </div>
+  </div>
+  <div class="plot" data-plot><p class="plot-note">Loading prices…</p></div>
+  <details class="data-table"><summary>View prices as a table</summary><div class="scroll" data-table></div></details>
+  <noscript><p>The chart needs JavaScript. Trading works without it.</p></noscript>
+</section>

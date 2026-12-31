@@ -1,129 +1,138 @@
-from django.shortcuts import render, redirect
-from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.models import User
+from decimal import Decimal
+
 from django.contrib import messages
+from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.views.decorators.csrf import csrf_exempt
-from .models import Investment
-import requests
+from django.db.models import DecimalField, ExpressionWrapper, F, Value
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_GET, require_POST
 
-# Homepage
+from .forms import SignupForm, TradeForm
+from .models import STARTING_CASH, Account, Trade, TradeError
+from .prices import RANGES, get_history, get_quote
+
+LEADERBOARD_SIZE = 25
+
+
 def index(request):
-    return render(request, 'investapp/index.html')
+    return render(request, "investapp/index.html", {"quote": get_quote(), "starting": STARTING_CASH})
 
-# Sign Up
+
 def signup_view(request):
-    if request.method == 'POST':
-        username = request.POST['username']
-        password = request.POST['password']
-        if User.objects.filter(username=username).exists():
-            messages.error(request, "Username already taken")
-        else:
-            user = User.objects.create_user(username=username, password=password)
-            login(request, user)
-            return redirect('dashboard')
-    return render(request, 'investapp/signup.html')
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+    form = SignupForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        Account.for_user(user)
+        login(request, user)
+        return redirect("dashboard")
+    return render(request, "investapp/signup.html", {"form": form, "starting": STARTING_CASH})
 
-# Login
-def login_view(request):
-    if request.method == 'POST':
-        username = request.POST['username']
-        password = request.POST['password']
-        user = authenticate(request, username=username, password=password)
-        if user:
-            login(request, user)
-            return redirect('dashboard')
-        else:
-            messages.error(request, "Invalid credentials")
-    return render(request, 'investapp/login.html')
 
-# Logout
-def logout_view(request):
-    logout(request)
-    return redirect('home')
-
-# Get BTC price
-def get_btc_price():
-    url = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
-    try:
-        response = requests.get(url)
-        data = response.json()
-        return data['bitcoin']['usd']
-    except:
-        return 0  # fallback
-
-# Dashboard
-@login_required(login_url='login')
+@login_required
 def dashboard(request):
-    user = request.user
-    btc_price = get_btc_price()
-    investments = Investment.objects.filter(user=user)
-
-    total_usd = sum(inv.current_value() for inv in investments if inv.confirmed)
-    total_btc = sum(inv.btc_amount() for inv in investments if inv.confirmed)
-
-    return render(request, 'investapp/dashboard.html', {
-        'user': user,
-        'btc_price': btc_price,
-        'total_usd': total_usd,
-        'total_btc': total_btc,
-        'investments': investments
-    })
-
-# Make an Investment
-@csrf_exempt
-@login_required(login_url='login')
-def invest(request):
-    if request.method == "POST":
-        amount = float(request.POST.get('amount'))
-        btc_price = get_btc_price()
-
-        investment = Investment.objects.create(
-            user=request.user,
-            amount_usd=amount,
-            btc_rate=btc_price,
-            confirmed=False  # wait for manual confirmation
+    account = Account.for_user(request.user)
+    quote = get_quote()
+    context = {
+        "account": account,
+        "quote": quote,
+        "starting": STARTING_CASH,
+        "trades": Trade.objects.filter(user=request.user)[:50],
+    }
+    if quote:
+        total = account.total_value(quote["price"])
+        context.update(
+            total=total,
+            btc_value=account.btc_value(quote["price"]),
+            profit=total - STARTING_CASH,
+            profit_pct=(total - STARTING_CASH) / STARTING_CASH * 100,
         )
-        return redirect('deposit', inv_id=investment.id)
+    return render(request, "investapp/dashboard.html", context)
 
-# Deposit page
-@login_required(login_url='login')
-def deposit(request, inv_id):
+
+@login_required
+@require_POST
+def trade(request):
+    form = TradeForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, next(iter(form.errors.values()))[0])
+        return redirect("dashboard")
+
+    quote = get_quote()
+    if not quote or not quote["fresh"]:
+        messages.error(request, "The live price is unavailable, so trading is paused. Try again in a minute.")
+        return redirect("dashboard")
+
+    data = form.cleaned_data
     try:
-        investment = Investment.objects.get(id=inv_id, user=request.user)
-    except Investment.DoesNotExist:
-        return redirect('dashboard')
+        done = Account.trade(
+            request.user, data["side"], quote["price"], data["amount"], data["everything"]
+        )
+    except TradeError as exc:
+        messages.error(request, str(exc))
+    else:
+        verb = "Bought" if done.side == Trade.BUY else "Sold"
+        messages.success(
+            request, f"{verb} {done.btc:.8f} simulated BTC for ${done.usd:,.2f} at ${done.price:,.2f}."
+        )
+    return redirect("dashboard")
 
-    btc_amount = investment.btc_amount()
-    btc_wallet = "bc1qxyz...demo_wallet"  # Replace with real BTC address
 
-    return render(request, 'investapp/deposit.html', {
-        'inv_id': investment.id,
-        'btc_amount': btc_amount,
-        'btc_wallet': btc_wallet
-    })
+@login_required
+@require_POST
+def reset(request):
+    Account.reset(request.user)
+    messages.success(request, f"Portfolio reset. You have ${STARTING_CASH:,.0f} of play money again.")
+    return redirect("dashboard")
 
-# Withdraw page
-@login_required(login_url='login')
-def withdraw(request):
-    user = request.user
-    eligible_investments = Investment.objects.filter(user=user, confirmed=True)
 
-    withdrawable = [inv for inv in eligible_investments if inv.can_withdraw()]
-    total_withdrawable = sum(inv.current_value() for inv in withdrawable)
+@login_required
+def leaderboard(request):
+    quote = get_quote()
+    rows = []
+    if quote:
+        total = ExpressionWrapper(
+            F("cash") + F("btc") * Value(quote["price"], output_field=DecimalField(max_digits=14, decimal_places=2)),
+            output_field=DecimalField(max_digits=30, decimal_places=10),
+        )
+        accounts = (
+            Account.objects.filter(user__trade__isnull=False, user__is_active=True)
+            .distinct()
+            .select_related("user")
+            .annotate(total=total)
+            .order_by("-total", "user_id")[:LEADERBOARD_SIZE]
+        )
+        for account in accounts:
+            value = account.total_value(quote["price"])
+            rows.append({
+                "name": account.user.username,
+                "is_me": account.user_id == request.user.id,
+                "total": value,
+                "pct": (value - STARTING_CASH) / STARTING_CASH * Decimal(100),
+            })
+    return render(request, "investapp/leaderboard.html", {"rows": rows, "quote": quote, "starting": STARTING_CASH})
 
-    return render(request, 'investapp/withdraw.html', {
-        'withdrawable': withdrawable,
-        'total': total_withdrawable
-    })
-from django.shortcuts import get_object_or_404
 
-@login_required(login_url='login')
-def confirm_deposit(request, inv_id):
-    try:
-        investment = Investment.objects.get(id=inv_id, user=request.user)
-        investment.confirmed = True
-        investment.save()
-        return redirect('dashboard')
-    except Investment.DoesNotExist:
-        return redirect('dashboard')
+@require_GET
+def api_price(request):
+    quote = get_quote()
+    if not quote:
+        return JsonResponse({"error": "unavailable"}, status=503)
+    return JsonResponse({"price": float(quote["price"]), "change": quote["change"], "fresh": quote["fresh"]})
+
+
+@require_GET
+def api_history(request):
+    days = request.GET.get("days", "30")
+    if days not in {str(d) for d in RANGES}:
+        return JsonResponse({"error": "unsupported range"}, status=400)
+    points = get_history(int(days))
+    if not points:
+        return JsonResponse({"error": "unavailable"}, status=503)
+    return JsonResponse({"points": points})
+
+
+def healthz(request):
+    return HttpResponse("ok", content_type="text/plain")

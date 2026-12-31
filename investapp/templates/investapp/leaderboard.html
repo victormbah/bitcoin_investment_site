@@ -1,0 +1,16 @@
+{% extends "investapp/base.html" %}
+{% load money %}
+{% block title %}Leaderboard{% endblock %}
+{% block content %}
+<section class="history">
+  <h1>Leaderboard</h1>
+  <p class="lede">Top play-money portfolios, valued at the current Bitcoin price. Everyone starts with ${{ starting|floatformat:"0g" }}.</p>
+  {% if not quote %}<p class="empty">The live price is unavailable, so we can't rank portfolios right now.</p>
+  {% elif rows %}
+  <div class="scroll" tabindex="0" role="region" aria-label="Leaderboard"><table>
+    <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col" class="num">Portfolio</th><th scope="col" class="num">Return</th></tr></thead>
+    <tbody>{% for r in rows %}<tr {% if r.is_me %}class="me"{% endif %}><td>{{ forloop.counter }}</td><td class="name">{{ r.name }}{% if r.is_me %} (you){% endif %}</td><td class="num">{{ r.total|usd }}</td><td class="num"><span class="delta {{ r.pct|direction }}">{{ r.pct|signed_pct }}</span></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">Nobody has traded yet. <a href="{% url 'dashboard' %}">Make the first trade</a>.</p>{% endif %}
+</section>
+{% endblock %}

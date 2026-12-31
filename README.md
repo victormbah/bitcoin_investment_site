@@ -1,40 +1,49 @@
-# 💰 Bitcoin Investment Platform
+# Bitcoin Vault
 
-A fictional Bitcoin investment dashboard built with Django. This project allows users to sign up, invest in BTC using USD, view growing returns over 30 days, and request withdrawals after the lock-in period.
+A Bitcoin trading simulator built with Django. Every player starts with $10,000 of play money and buys or sells at the live market price.
 
----
+**No real money is involved.** There are no deposits, wallets, withdrawals or promised returns.
 
-## 🚀 Features
+## Features
 
-- 🧾 **User Registration & Login**
-- 📈 **Live Bitcoin Price (via CoinGecko API)**
-- 💼 **Investment Dashboard**
-  - View BTC balance and investment history
-  - Simulated 75% ROI over 30 days
-- ⏳ **Withdrawal System**
-  - Only available after 30 days of investment
-- 🔒 **Authentication-protected routes**
-- ⚙️ Admin-controlled investment confirmations
+- Buy and sell simulated BTC at the current price
+- Portfolio value, profit or loss, average buy price and trade history
+- Price chart for 1 day to 1 year
+- Leaderboard, and a reset button to start over
 
----
+Price data comes from [CoinGecko](https://www.coingecko.com). Trading pauses if the last price is more than 5 minutes old.
 
-## 🛠️ Tech Stack
-
-- **Backend:** Django (Python)
-- **Frontend:** HTML + CSS (Responsive)
-- **Database:** SQLite (Default Django)
-- **API:** CoinGecko (Live BTC/USD price)
-
----
-
-## 📦 Installation
-
-1. **Clone the repository**
+## Run it locally
 
 ```bash
 git clone https://github.com/victormbah/bitcoin_investment_site
-cd bitcoin-investment-site
+cd bitcoin_investment_site
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
+```
 
-📬 Contact
+Run the tests with `python manage.py test`. For the admin site, run `python manage.py createsuperuser` and open `/admin/`.
+
+## Deploy to Railway
+
+1. Create a project from this GitHub repository and add a **PostgreSQL** database.
+2. On the web service, set these variables:
+
+   | Variable | Value |
+   |---|---|
+   | `SECRET_KEY` | Output of `python -c "import secrets; print(secrets.token_urlsafe(60))"` |
+   | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+   | `COINGECKO_API_KEY` | Recommended: a free CoinGecko demo key, for a higher request limit |
+   | `ALLOWED_HOSTS` | Only for a custom domain, e.g. `example.com` |
+
+3. Under **Settings > Networking**, generate a domain, then redeploy.
+
+`railway.json` handles static files, migrations and the health check. Keep it at one Gunicorn worker: the price cache is held in memory, so more workers mean more CoinGecko requests.
+
+## Contact
+
 Developer: Victor Mbah
 Email: mbahvictor00@gmail.com

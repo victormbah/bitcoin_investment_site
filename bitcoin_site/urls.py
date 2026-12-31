@@ -1,11 +1,7 @@
 from django.contrib import admin
-from django.urls import path, include
-from investapp import views
+from django.urls import include, path
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('', include('investapp.urls')),  # Your app routes
-    path('invest/', views.invest, name='invest'),  # Custom investment endpoint
-    path('withdraw/', views.withdraw, name='withdraw'),
-
+    path("admin/", admin.site.urls),
+    path("", include("investapp.urls")),
 ]

@@ -1,0 +1,38 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Practice trading Bitcoin at live prices with play money. No deposits, no real funds.">
+  <meta name="theme-color" content="#12110f">
+  <title>{% block title %}Bitcoin Vault{% endblock %} | Bitcoin trading simulator</title>
+  <link rel="icon" type="image/png" href="{% static 'logo.png' %}">
+  <link rel="stylesheet" href="{% static 'site.css' %}">
+  <script src="{% static 'site.js' %}" defer></script>
+</head>
+<body data-price-url="{% url 'api_price' %}">
+  <a class="skip" href="#main">Skip to content</a>
+  <p class="simbar"><strong>Simulator.</strong> Play money only. Never send anyone Bitcoin or cash for this site.</p>
+  <header class="top wrap">
+    <a class="brand" href="{% url 'home' %}"><img src="{% static 'logo.png' %}" alt="" width="32" height="32">Bitcoin Vault</a>
+    <nav aria-label="Main">
+      {% if user.is_authenticated %}
+        <a href="{% url 'dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>Portfolio</a>
+        <a href="{% url 'leaderboard' %}" {% if request.resolver_match.url_name == 'leaderboard' %}aria-current="page"{% endif %}>Leaderboard</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
+      {% else %}
+        <a href="{% url 'login' %}">Log in</a>
+        <a class="btn small" href="{% url 'signup' %}">Sign up</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main id="main" class="wrap">
+    {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="wrap">
+    <p>Bitcoin Vault is an educational project. It holds no real assets, and nothing here is financial advice.</p>
+    <p>Price data by <a href="https://www.coingecko.com" rel="noopener">CoinGecko</a></p>
+  </footer>
+</body>
+</html>

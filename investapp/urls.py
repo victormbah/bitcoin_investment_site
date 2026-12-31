@@ -1,14 +1,22 @@
+from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
+
 from . import views
 
 urlpatterns = [
-    path('', views.index, name='home'),
-    path('signup/', views.signup_view, name='signup'),
-    path('login/', views.login_view, name='login'),
-    path('logout/', views.logout_view, name='logout'),
-    path('dashboard/', views.dashboard, name='dashboard'),
-    path('invest/', views.invest, name='invest'),
-    path('deposit/<int:inv_id>/', views.deposit, name='deposit'),  # 👈 add this
-    path('confirm/<int:inv_id>/', views.confirm_deposit, name='confirm_deposit')
-
+    path("", views.index, name="home"),
+    path("signup/", views.signup_view, name="signup"),
+    path(
+        "login/",
+        LoginView.as_view(template_name="investapp/login.html", redirect_authenticated_user=True),
+        name="login",
+    ),
+    path("logout/", LogoutView.as_view(), name="logout"),
+    path("dashboard/", views.dashboard, name="dashboard"),
+    path("trade/", views.trade, name="trade"),
+    path("reset/", views.reset, name="reset"),
+    path("leaderboard/", views.leaderboard, name="leaderboard"),
+    path("api/price/", views.api_price, name="api_price"),
+    path("api/history/", views.api_history, name="api_history"),
+    path("healthz", views.healthz, name="healthz"),
 ]
