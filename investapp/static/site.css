@@ -86,6 +86,10 @@ input::placeholder { color: #8f8778; }
 .amount { position: relative; } .amount input { padding-right: 4.2rem; font-size: 1.125rem; appearance: textfield; -moz-appearance: textfield; }
 .amount input::-webkit-inner-spin-button { appearance: none; }
 .max { position: absolute; right: .4rem; bottom: .42rem; background: var(--raised); border: 0; border-radius: 6px; padding: .35rem .7rem; }
+.ticket > .btn { margin-top: 1rem; }
+.buy { max-width: 38rem; margin: 0 auto; padding-block: 2rem 1rem; } .buy .lede { margin: .75rem 0 1.75rem; }
+.buy ol { padding-left: 1.2rem; margin: 1rem 0 1.5rem; } .buy li { margin-bottom: .75rem; } .buy .hint { margin-top: 1rem; }
+.real { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: 1.25rem; } .real p { color: var(--muted); }
 .ticket .hint { margin: .6rem 0 1rem; } .ticket > .hint:last-child { margin-bottom: 0; }
 
 .history { padding-block: 2.5rem 1rem; } .history h1 + .lede { margin: .5rem 0 1.75rem; }
@@ -107,6 +111,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5
   .ticket { order: -1; }
 }
 @media (max-width: 480px) {
-  .wrap { width: calc(100% - 2rem); } .card { padding: 1.1rem; } nav { gap: 1.1rem; font-size: .95rem; } .plot { height: 250px; }
+  .wrap { width: calc(100% - 2rem); } .card { padding: 1.1rem; } nav { gap: 1rem; font-size: .9rem; } .plot { height: 250px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

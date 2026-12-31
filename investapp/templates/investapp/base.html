@@ -24,8 +24,10 @@
       {% if user.is_authenticated %}
         <a href="{% url 'dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>Portfolio</a>
         <a href="{% url 'leaderboard' %}" {% if request.resolver_match.url_name == 'leaderboard' %}aria-current="page"{% endif %}>Leaderboard</a>
+        <a href="{% url 'buy_bitcoin' %}" {% if request.resolver_match.url_name == 'buy_bitcoin' %}aria-current="page"{% endif %}>Buy Bitcoin</a>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
       {% else %}
+        <a href="{% url 'buy_bitcoin' %}" {% if request.resolver_match.url_name == 'buy_bitcoin' %}aria-current="page"{% endif %}>Buy Bitcoin</a>
         <a href="{% url 'login' %}">Log in</a>
         <a class="btn small" href="{% url 'signup' %}">Sign up</a>
       {% endif %}

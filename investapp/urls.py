@@ -16,6 +16,7 @@ urlpatterns = [
     path("trade/", views.trade, name="trade"),
     path("reset/", views.reset, name="reset"),
     path("leaderboard/", views.leaderboard, name="leaderboard"),
+    path("buy-bitcoin/", views.buy_bitcoin, name="buy_bitcoin"),
     path("api/price/", views.api_price, name="api_price"),
     path("api/history/", views.api_history, name="api_history"),
     path("healthz", views.healthz, name="healthz"),

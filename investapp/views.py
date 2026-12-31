@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -16,7 +17,11 @@ LEADERBOARD_SIZE = 25
 
 
 def index(request):
-    return render(request, "investapp/index.html", {"quote": get_quote(), "starting": STARTING_CASH})
+    return render(request, "investapp/index.html", {
+        "quote": get_quote(),
+        "starting": STARTING_CASH,
+        "provider": settings.BUY_BITCOIN_PROVIDER,
+    })
 
 
 def signup_view(request):
@@ -113,6 +118,14 @@ def leaderboard(request):
                 "pct": (value - STARTING_CASH) / STARTING_CASH * Decimal(100),
             })
     return render(request, "investapp/leaderboard.html", {"rows": rows, "quote": quote, "starting": STARTING_CASH})
+
+
+def buy_bitcoin(request):
+    return render(request, "investapp/buy_bitcoin.html", {
+        "provider": settings.BUY_BITCOIN_PROVIDER,
+        "provider_url": settings.BUY_BITCOIN_URL,
+        "is_partner": bool(settings.BUY_BITCOIN_PARTNER_URL),
+    })
 
 
 @require_GET

@@ -109,6 +109,15 @@ STORAGES = {
     },
 }
 
+# Where "Buy real Bitcoin" sends people. This site never handles the money itself.
+# Once a provider approves you as a partner, set BUY_BITCOIN_PARTNER_URL to your own link;
+# the page then also shows that you may earn a commission.
+BUY_BITCOIN_PROVIDER = os.environ.get("BUY_BITCOIN_PROVIDER", "MoonPay")
+BUY_BITCOIN_PARTNER_URL = os.environ.get("BUY_BITCOIN_PARTNER_URL", "")
+BUY_BITCOIN_URL = BUY_BITCOIN_PARTNER_URL or "https://www.moonpay.com/buy/btc"
+if not BUY_BITCOIN_URL.startswith("https://"):
+    raise ImproperlyConfigured("BUY_BITCOIN_PARTNER_URL must start with https://")
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 if not DEBUG:

@@ -27,6 +27,15 @@ python manage.py runserver
 
 Run the tests with `python manage.py test`. For the admin site, run `python manage.py createsuperuser` and open `/admin/`.
 
+## The "Buy real Bitcoin" page
+
+It links to a licensed provider (MoonPay by default). This site never takes payments, holds Bitcoin or asks for wallet addresses. To earn commission, apply to a provider's partner programme and then set:
+
+| Variable | Value |
+|---|---|
+| `BUY_BITCOIN_PARTNER_URL` | Your approved partner link, starting with `https://` |
+| `BUY_BITCOIN_PROVIDER` | The provider's name, if it isn't MoonPay |
+
 ## Deploy to Render (free)
 
 Create a free PostgreSQL database, then a free Python web service in the same region from this repository:

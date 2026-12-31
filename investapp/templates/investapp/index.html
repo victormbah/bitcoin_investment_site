@@ -22,6 +22,10 @@
   </div>
 </section>
 {% include "investapp/_chart.html" %}
+<section class="card real">
+  <div><h2>Ready for the real thing?</h2><p>Buy actual Bitcoin from {{ provider }} and keep it in your own wallet.</p></div>
+  <a class="btn quiet" href="{% url 'buy_bitcoin' %}">Buy real Bitcoin</a>
+</section>
 <section class="facts">
   <div><h2>Live prices</h2><p>Every trade uses the current Bitcoin market price. If the market falls, so does your portfolio.</p></div>
   <div><h2>Nothing to deposit</h2><p>Your demo balance is ready as soon as you sign up, so you can place your first trade right away.</p></div>

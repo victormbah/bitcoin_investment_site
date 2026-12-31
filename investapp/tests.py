@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 import requests
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.test import Client, SimpleTestCase, TestCase
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from . import prices
@@ -126,6 +126,20 @@ class PageTests(SiteTestCase):
             response = self.client.get(reverse(name))
             self.assertContains(response, "balances are play money")
             self.assertContains(response, 'class="tag">Demo<')
+
+    def test_buy_page_links_out_without_collecting_anything(self):
+        self.client.logout()
+        response = self.client.get(reverse("buy_bitcoin"))
+        self.assertContains(response, 'href="https://www.moonpay.com/buy/btc"')
+        self.assertNotContains(response, "<input")
+        self.assertNotContains(response, "commission")
+
+    @override_settings(BUY_BITCOIN_URL="https://partner.example/x", BUY_BITCOIN_PARTNER_URL="https://partner.example/x")
+    def test_partner_link_is_disclosed_as_an_ad(self):
+        response = self.client.get(reverse("buy_bitcoin"))
+        self.assertContains(response, 'href="https://partner.example/x"')
+        self.assertContains(response, "may earn a commission")
+        self.assertContains(response, "sponsored")
 
     def test_pages_survive_missing_price(self):
         self.set_quote(None)
