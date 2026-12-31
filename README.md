@@ -29,12 +29,7 @@ Run the tests with `python manage.py test`. For the admin site, run `python mana
 
 ## The "Buy real Bitcoin" page
 
-It links to a licensed provider (MoonPay by default). This site never takes payments, holds Bitcoin or asks for wallet addresses. To earn commission, apply to a provider's partner programme and then set:
-
-| Variable | Value |
-|---|---|
-| `BUY_BITCOIN_PARTNER_URL` | Your approved partner link, starting with `https://` |
-| `BUY_BITCOIN_PROVIDER` | The provider's name, if it isn't MoonPay |
+An unpaid information page. It names the exchanges fully registered by Nigeria's SEC and links to the SEC's announcement. This site never takes payments, holds Bitcoin or asks for wallet addresses. Check the list against the SEC's website from time to time, and get SEC approval before adding any paid or affiliate link.
 
 ## Deploy to Render (free)
 

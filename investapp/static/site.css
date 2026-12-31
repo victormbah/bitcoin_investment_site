@@ -85,6 +85,7 @@ input::placeholder { color: #8f8778; }
 .max { position: absolute; right: .4rem; bottom: .42rem; background: var(--raised); border: 0; border-radius: 6px; padding: .35rem .7rem; }
 .ticket > .btn { margin-top: 1rem; }
 .buy { max-width: 38rem; margin: 0 auto; padding-block: 2rem 1rem; } .buy .lede { margin: .75rem 0 1.75rem; }
+.buy .card + .card { margin-top: 1.25rem; } .exchanges { list-style: none; margin: .5rem 0 0; padding: 0; } .exchanges li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: .8rem 0; border-bottom: 1px solid var(--line); } .exchanges span { color: var(--muted); } .buy .card .btn { margin-top: 1.25rem; }
 .buy ol { padding-left: 1.2rem; margin: 1rem 0 1.5rem; } .buy li { margin-bottom: .75rem; } .buy .hint { margin-top: 1rem; }
 .ticket .hint { margin: .6rem 0 1rem; } .ticket > .hint:last-child { margin-bottom: 0; }
 

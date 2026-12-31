@@ -2,18 +2,26 @@
 {% block title %}Buy real Bitcoin{% endblock %}
 {% block content %}
 <section class="buy">
-  <h1>Buy real Bitcoin</h1>
-  <p class="lede">You'll leave Bitcoin Vault and buy from {{ provider }}, a separate company. You pay them with real money, and the Bitcoin goes to your own wallet.</p>
+  <h1>Buying real Bitcoin in Nigeria</h1>
+  <p class="lede">Bitcoin Vault is a demo and doesn't sell Bitcoin. If you want the real thing, use an exchange registered with the Securities and Exchange Commission (SEC).</p>
+  <div class="card">
+    <h2>Fully registered exchanges</h2>
+    <ul class="exchanges">
+      <li><strong>Quidax</strong><span>Quidax Technologies Limited</span></li>
+      <li><strong>Luno</strong><span>Luno FinTech Nigeria Limited</span></li>
+      <li><strong>Blockchain.com</strong><span>BC Access (Nigeria) Limited</span></li>
+    </ul>
+    <p class="hint">Listed as announced by the SEC on December 10, 2026. This can change, so check before you sign up.</p>
+    <a class="btn full" href="https://sec.gov.ng/for-investors/keep-track-of-circulars/sec-nigeria-grants-approvals-to-digital-asset-exchanges-and-other-virtual-asset-service-providers/" target="_blank" rel="noopener">Check on the SEC website</a>
+  </div>
   <div class="card">
     <h2>Before you buy</h2>
     <ol>
-      <li><strong>Use a wallet only you control.</strong> Never enter an address that someone else gave you.</li>
-      <li><strong>Check the total.</strong> {{ provider }} shows its price and fees before you pay, and may ask for ID.</li>
-      <li><strong>Only spend what you can afford to lose.</strong> Bitcoin's price can fall quickly, and transfers can't be reversed.</li>
+      <li><strong>Type the exchange's address yourself</strong> or use its official app. Don't follow links people send you.</li>
+      <li><strong>Keep control of your Bitcoin.</strong> Never send it to an address someone gives you with a promise of profit.</li>
+      <li><strong>Only spend what you can afford to lose.</strong> The price can fall quickly, and transfers can't be reversed.</li>
     </ol>
-    <a class="btn full" href="{{ provider_url }}" target="_blank" rel="noopener{% if is_partner %} sponsored{% endif %}">Continue to {{ provider }}</a>
-    {% if is_partner %}<p class="hint"><strong>Ad:</strong> Bitcoin Vault may earn a commission if you buy through this link.</p>{% endif %}
-    <p class="hint">Not available in every country. Bitcoin you buy there won't appear in your demo portfolio, and Bitcoin Vault never receives or holds your money.</p>
   </div>
+  <p class="hint">We aren't paid by these companies, and this isn't a recommendation. Registration with the SEC doesn't protect you from losses.</p>
 </section>
 {% endblock %}

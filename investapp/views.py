@@ -1,6 +1,5 @@
 from decimal import Decimal
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -22,7 +21,6 @@ def index(request):
     return render(request, "investapp/index.html", {
         "quote": get_quote(),
         "starting": STARTING_CASH,
-        "provider": settings.BUY_BITCOIN_PROVIDER,
     })
 
 
@@ -137,11 +135,7 @@ def leaderboard_live(request):
 
 
 def buy_bitcoin(request):
-    return render(request, "investapp/buy_bitcoin.html", {
-        "provider": settings.BUY_BITCOIN_PROVIDER,
-        "provider_url": settings.BUY_BITCOIN_URL,
-        "is_partner": bool(settings.BUY_BITCOIN_PARTNER_URL),
-    })
+    return render(request, "investapp/buy_bitcoin.html")
 
 
 @require_GET
